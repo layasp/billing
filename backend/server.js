@@ -5,7 +5,8 @@ const jwt = require('jsonwebtoken');
 const cors = require('cors');
 require('dotenv').config();
 
-const User = require('./models/user');
+const User = require('./models/User');
+const Secret = require('./models/Secrets');
 
 const app = express();
 app.use(cors()); // Allows your React app (localhost or Vercel) to talk to this API
@@ -96,6 +97,26 @@ app.get('/api/secret', requireAuth, (req, res) => {
     secret: process.env.SECRET_MESSAGE,
     unlockedFor: req.user.email,
   });
+});
+
+// Helper function to fetch secrets array by user ObjectId
+async function getUserSecrets(userId) {
+  const doc = await Secret.findOne({ userId });
+  return doc ? doc.secret : [];
+}
+
+// 4. PROTECTED ROUTE: Returns the user's secrets array from MongoDB
+app.get('/api/fetchsecrets', requireAuth, async (req, res) => {
+  try {
+    const secrets = await getUserSecrets(req.user.userId);
+    res.json({
+      secrets,
+      unlockedFor: req.user.email,
+    });
+  } catch (err) {
+    console.error('Error fetching secrets:', err.message);
+    res.status(500).json({ message: 'Server error while fetching secrets.' });
+  }
 });
 
 const PORT = process.env.PORT || 5000;
