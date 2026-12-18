@@ -119,5 +119,29 @@ app.get('/api/fetchsecrets', requireAuth, async (req, res) => {
   }
 });
 
+// 5. PROTECTED ROUTE: Adds a new secret string to the user's secrets array
+app.post('/api/addsecret', requireAuth, async (req, res) => {
+  try {
+    const { secret } = req.body;
+    if (!secret || typeof secret !== 'string' || !secret.trim()) {
+      return res.status(400).json({ message: 'Please enter a valid secret.' });
+    }
+
+    const updatedDoc = await Secret.findOneAndUpdate(
+      { userId: req.user.userId },
+      { $push: { secret: secret.trim() } },
+      { new: true, upsert: true } // Creates the document if the user doesn't have one yet
+    );
+    console.log(`Secret added for user ${req.user.email}:`, updatedDoc.secret);
+    res.status(201).json({
+      message: 'Secret added to your vault!',
+      secret: updatedDoc,
+    });
+  } catch (err) {
+    console.error('Error adding secret:', err.message);
+    res.status(500).json({ message: 'Server error while saving secret.' });
+  }
+});
+
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log(`Backend running on port ${PORT}`));

@@ -1,6 +1,7 @@
 import { useState, useEffect, type FormEvent } from 'react';
 import './App.css';
 import SecretVault from './pages/secret_vault.tsx';
+import AddSecret from './pages/add_secret.tsx';
 
 const API_URL: string = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -24,6 +25,7 @@ export default function App() {
   const [token, setToken] = useState<string>(localStorage.getItem('token') || '');
   const [secrets, setSecrets] = useState<string[]>([]);
   const [status, setStatus] = useState<string>('');
+  const [showAddSecret, setShowAddSecret] = useState<boolean>(false);
 
   useEffect(() => {
     if (!token) return;
@@ -90,6 +92,7 @@ export default function App() {
     setPassword('');
     setConfirmPassword('');
     setStatus('');
+    setShowAddSecret(false);
   }
 
   function toggleMode() {
@@ -99,9 +102,25 @@ export default function App() {
     setConfirmPassword('');
   }
 
-  // Render vault whenever the user is logged in (even if their secrets array is empty)
+  // Replace your `if (token)` block with:
   if (token) {
-    return <SecretVault secret={secrets.join('\n')} handleLogout={handleLogout} />;
+    if (showAddSecret) {
+      return (
+        <AddSecret
+          token={token}
+          onSecretAdded={(updatedSecrets) => setSecrets(updatedSecrets)}
+          onBack={() => setShowAddSecret(false)}
+        />
+      );
+    }
+
+    return (
+      <SecretVault
+        secrets={secrets}
+        onAddClick={() => setShowAddSecret(true)}
+        handleLogout={handleLogout}
+      />
+    );
   }
 
   return (
